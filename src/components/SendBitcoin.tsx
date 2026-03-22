@@ -131,9 +131,15 @@ export default function SendBitcoin() {
 
       const amountSats = Math.floor(parseFloat(amount));
       
-      // Check balance
-      const balance = await wallet.getBalance();
-      const availableBalance = balance.available || 0;
+      // Check balance — SDK may throw BigInt error when ASP returns decimals
+      let availableBalance = 0;
+      try {
+        const balance = await wallet.getBalance();
+        availableBalance = balance.available || 0;
+      } catch (balErr: any) {
+        console.error('Balance check failed (SDK BigInt issue):', balErr?.message);
+        throw new Error('Could not verify balance. The Arkade server returned an unexpected format. Please try again.');
+      }
       
       if (!availableBalance || amountSats > availableBalance) {
         throw new Error(`Insufficient balance. Available: ${availableBalance.toLocaleString()} sats`);

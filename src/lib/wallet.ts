@@ -2,6 +2,9 @@
  * Wallet management for Arkade Token Platform
  */
 
+// Patch BigInt to handle decimal strings ("200.0") from the Arkade ASP
+import './safeBigInt';
+
 import { Wallet, SingleKey } from '@arkade-os/sdk';
 import { TokenWallet, TokenProvider, BitcoinClient, initECC } from '@arkade-token/sdk';
 import * as bitcoin from 'bitcoinjs-lib';
@@ -355,11 +358,19 @@ export async function getAllBalances(): Promise<{
   
   try {
     debugLog('Starting balance fetch...');
-    // 1. Arkade L2 balance
-    const arkadeBalance = await arkadeWallet.getBalance();
-    const arkadeAvailable = Number(arkadeBalance?.available ?? 0);
-    const arkadeSettled = Number(arkadeBalance?.settled ?? 0);
-    const arkadeRecoverable = Number(arkadeBalance?.recoverable ?? 0);
+
+    // 1. Arkade L2 balance — isolated so SDK BigInt errors don't block other balances
+    let arkadeAvailable = 0;
+    let arkadeSettled = 0;
+    let arkadeRecoverable = 0;
+    try {
+      const arkadeBalance = await arkadeWallet.getBalance();
+      arkadeAvailable = Number(arkadeBalance?.available ?? 0);
+      arkadeSettled = Number(arkadeBalance?.settled ?? 0);
+      arkadeRecoverable = Number(arkadeBalance?.recoverable ?? 0);
+    } catch (arkErr) {
+      console.error('Failed to get Arkade L2 balance (SDK BigInt issue, continuing):', arkErr instanceof Error ? arkErr.message : arkErr);
+    }
 
     // Arkade SDK balance fields overlap; treat `available` as the spendable total.
     // Do NOT sum available + preconfirmed + settled (that double-counts).

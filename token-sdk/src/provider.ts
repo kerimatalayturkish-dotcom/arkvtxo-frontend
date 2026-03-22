@@ -43,7 +43,7 @@ export class TokenProvider implements ITokenProvider {
       tokenId: data.tokenId,
       name: data.name,
       symbol: data.symbol,
-      totalSupply: BigInt(data.totalSupply),
+      totalSupply: BigInt(Math.trunc(Number(data.totalSupply))),
       decimals: data.decimals,
       creator: data.creator,
       createdAt: data.createdAt ? new Date(data.createdAt) : undefined,
@@ -66,7 +66,7 @@ export class TokenProvider implements ITokenProvider {
     }
     
     const data = await response.json() as any;
-    return BigInt(data.balance);
+    return BigInt(Math.trunc(Number(data.balance)));
   }
 
   async getBalances(address: string): Promise<TokenBalance[]> {
@@ -85,7 +85,7 @@ export class TokenProvider implements ITokenProvider {
     return data.balances.map((b: any) => ({
       address: b.address,
       tokenId: b.tokenId,
-      balance: BigInt(b.balance),
+      balance: BigInt(Math.trunc(Number(b.balance))),
       symbol: b.symbol,
     }));
   }
@@ -114,7 +114,7 @@ export class TokenProvider implements ITokenProvider {
       tokenId: t.tokenId,
       from: t.fromAddress,
       to: t.toAddress,
-      amount: BigInt(t.amount),
+      amount: BigInt(Math.trunc(Number(t.amount))),
       timestamp: new Date(t.timestamp),
       blockHeight: t.blockHeight,
     }));
@@ -142,7 +142,7 @@ export class TokenProvider implements ITokenProvider {
       tokenId: data.tokenId,
       from: data.from,
       to: data.to,
-      amount: BigInt(data.amount),
+      amount: BigInt(Math.trunc(Number(data.amount))),
       timestamp: new Date(data.timestamp),
       blockHeight: data.blockHeight,
     };
